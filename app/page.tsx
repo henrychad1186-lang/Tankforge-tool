@@ -27,6 +27,7 @@ import KeyboardShortcutsModal from "./components/KeyboardShortcutsModal";
 // Contexts & Hooks
 import { usePersistedState, useUnsavedStorageCount, discardUnsaved } from "./hooks/usePersistedState";
 import { copyJobPhotos, deleteJobPhotos } from "./lib/photo-db";
+import { JOB_LIST_KEY, ACTIVE_JOB_KEY, STRAY_JOB_LIST_KEY, STRAY_ACTIVE_JOB_KEY } from "./lib/job-keys";
 import { copyBlueprintFile, deleteBlueprintFiles } from "./lib/blueprint-db";
 import type { BlueprintState } from "./lib/tab-types";
 import {
@@ -828,11 +829,53 @@ function MainAppContent({ jobList, setJobList, activeJobId, setActiveJobId }: Ma
   );
 }
 
+/**
+ * A backup "merge" restore from PR #16 wrote the combined job list to the wrong key,
+ * hiding this device's own jobs. Put back any job from that list that still has saved
+ * data (a job deleted since has none, so it stays deleted), then drop the stray keys.
+ */
+function recoverStrayJobs(current: Job[]): Job[] {
+  let stray: unknown;
+  try {
+    const raw = localStorage.getItem(STRAY_JOB_LIST_KEY);
+    if (raw === null) return current;
+    stray = JSON.parse(raw);
+  } catch {
+    return current;
+  }
+  if (!Array.isArray(stray)) return current;
+  const known = new Set(current.map((j) => j.id));
+  const hasData = (id: string) =>
+    Object.keys(localStorage).some((k) => k.startsWith(`${P_V2}${id}-`));
+  const recovered = stray.filter(
+    (j): j is Job => !!j && typeof j.id === "string" && typeof j.name === "string" && !known.has(j.id) && hasData(j.id)
+  );
+  return recovered.length > 0 ? [...current, ...recovered] : current;
+}
+
 export default function Home() {
-  const [jobList, setJobList] = usePersistedState<Job[]>(`${P}jobList`, [
+  const [jobList, setJobList] = usePersistedState<Job[]>(JOB_LIST_KEY, [
     { id: "default-job", name: "Default Job Site", updatedAt: new Date().toISOString() },
   ]);
-  const [activeJobId, setActiveJobId] = usePersistedState<string>(`${P}activeJobId`, "default-job");
+  const [activeJobId, setActiveJobId] = usePersistedState<string>(ACTIVE_JOB_KEY, "default-job");
+
+  useEffect(() => {
+    if (localStorage.getItem(STRAY_JOB_LIST_KEY) === null && localStorage.getItem(STRAY_ACTIVE_JOB_KEY) === null) return;
+    setJobList((prev) => recoverStrayJobs(prev));
+    // Drop the stray keys only once the recovered list is actually saved
+    const saved = localStorage.getItem(JOB_LIST_KEY);
+    let ids: string[] = [];
+    try {
+      ids = saved ? (JSON.parse(saved) as Job[]).map((j) => j.id) : [];
+    } catch {
+      return;
+    }
+    const strayIds = recoverStrayJobs([]).map((j) => j.id);
+    if (strayIds.every((id) => ids.includes(id))) {
+      localStorage.removeItem(STRAY_JOB_LIST_KEY);
+      localStorage.removeItem(STRAY_ACTIVE_JOB_KEY);
+    }
+  }, [setJobList]);
 
   return (
     <AppStateProviders key={activeJobId} activeJobId={activeJobId}>

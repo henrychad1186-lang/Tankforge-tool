@@ -3,6 +3,7 @@
 
 import React, { useState, useRef } from "react";
 import { P } from "../lib/tab-contexts";
+import { JOB_LIST_KEY, ACTIVE_JOB_KEY } from "../lib/job-keys";
 import { getUnsavedEntries } from "../hooks/usePersistedState";
 import { getAllPhotos, savePhotos, clearAllPhotos, type StoredPhoto } from "../lib/photo-db";
 import {
@@ -26,10 +27,6 @@ interface BackupSyncModalProps {
   triggerToast: (msg: string) => void;
   onRestoreComplete: () => void;
 }
-
-/** Storage keys page.tsx reads the job list and active job from (usePersistedState with prefix P). */
-const JOB_LIST_KEY = `${P}jobList`;
-const ACTIVE_JOB_KEY = `${P}activeJobId`;
 
 /** Keys written with plain localStorage.setItem (not JSON); everything else is JSON from usePersistedState. */
 const RAW_TEXT_KEYS = new Set(["ust-hub-gemini-key"]);
