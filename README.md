@@ -34,3 +34,15 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Browser tests (Playwright)
+
+End-to-end tests in `e2e/` cover backup restore (full and merge), job switching / duplicate / delete, the storage-full banner, and the sump entry check. They run against the production build:
+
+```bash
+npx playwright install chromium   # once
+npm run build
+npm run test:e2e
+```
+
+CI runs them on every push and pull request to `main` (the `e2e` job in `.github/workflows/ci.yml`).

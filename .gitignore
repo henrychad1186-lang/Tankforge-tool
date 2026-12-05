@@ -44,3 +44,9 @@ next-env.d.ts
 full_codebase_export.txt
 ust-app-claude-bundle.md
 droptube_tab_screenshot.png
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
